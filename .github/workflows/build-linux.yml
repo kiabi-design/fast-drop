@@ -7,6 +7,8 @@ on:
     paths:
       - 'lib/**'
       - 'linux_patch/**'
+      - 'linux_widget/**'
+      - 'linux_package/**'
       - 'pubspec.yaml'
       - '.github/workflows/build-linux.yml'
 
@@ -48,10 +50,22 @@ jobs:
       - name: Build Linux release
         run: flutter build linux --release
 
-      - name: Pack bundle
+      - name: Check widget and installer
         run: |
-          cd build/linux/x64/release
-          tar -czf "$GITHUB_WORKSPACE/FastDrop-linux-x64.tar.gz" bundle
+          python3 -m py_compile linux_widget/fastdrop_widget.py
+          bash -n linux_package/install.sh
+          bash -n linux_package/uninstall.sh
+
+      - name: Pack package (app + widget + installer)
+        run: |
+          PKG=FastDrop-linux-x64
+          rm -rf "$PKG"
+          mkdir -p "$PKG/widget"
+          cp -r build/linux/x64/release/bundle "$PKG/bundle"
+          cp linux_widget/fastdrop_widget.py linux_widget/README.md "$PKG/widget/"
+          cp linux_package/install.sh linux_package/uninstall.sh linux_package/README.txt "$PKG/"
+          chmod +x "$PKG/install.sh" "$PKG/uninstall.sh" "$PKG/bundle/fast_drop"
+          tar -czf "$GITHUB_WORKSPACE/$PKG.tar.gz" "$PKG"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
